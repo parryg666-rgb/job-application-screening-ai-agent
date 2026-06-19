@@ -1,0 +1,386 @@
+{
+  "name": "Job Application Screening AI Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "job-screening",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "ba38054c-c9fa-44c4-b860-a497961e691b",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -880,
+        320
+      ],
+      "webhookId": "support-triage-webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "987e6f0b-b4af-4eae-bc11-907196e1c283",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json;\n\nif (!body || !body.summary) {\n  throw new Error('Missing required field: summary');\n}\n\nconst prompt = `You are an HR screening assistant.\n\nAnalyze this candidate and return ONLY valid JSON:\n\n{\n  \"score\": 0-100,\n  \"recommendation\": \"strong\" | \"moderate\" | \"weak\",\n  \"summary\": \"one sentence evaluation\"\n}\n\nCandidate Information:\n\nName: ${body.name}\nRole: ${body.role}\nExperience: ${body.experience_years}\nSkills: ${body.skills}\nSummary: ${body.summary}\n\nReturn JSON only.`;\n\nreturn [{\n  json: {\n    candidate_id: body.candidate_id || 'unknown',\n    name: body.name || '',\n    email: body.email || '',\n    role: body.role || '',\n    experience_years: body.experience_years || 0,\n    skills: body.skills || '',\n    summary: body.summary || '',\n    prompt\n  }\n}];"
+      },
+      "id": "4511c7eb-75d6-487b-9bf5-cfc1544c1eb3",
+      "name": "Extract Candidate Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -656,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You are an HR screening assistant.\n\nEvaluate job candidates and return ONLY valid JSON.\n\nRequired format:\n\n{\n  \"score\": 0-100,\n  \"recommendation\": \"strong\" | \"moderate\" | \"weak\",\n  \"summary\": \"one sentence evaluation\"\n}\n\nReturn JSON only.",
+              "role": "system"
+            },
+            {
+              "content": "={{$json.prompt}}"
+            }
+          ]
+        },
+        "simplify": false,
+        "jsonOutput": true,
+        "options": {}
+      },
+      "id": "94e6fe5e-1819-40d2-bb11-01053d0d9501",
+      "name": "Open AI - Evaluate Candidate",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.4,
+      "position": [
+        -496,
+        320
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "cuKC8mPvklYLgLtG",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiRaw =\n  $input.first().json.message?.content ||\n  $input.first().json.choices?.[0]?.message?.content ||\n  '{}';\n\nlet aiResult;\n\ntry {\n  const cleaned = aiRaw.replace(/```json|```/g, '').trim();\n  aiResult = JSON.parse(cleaned);\n} catch (e) {\n  aiResult = {\n    score: 50,\n    recommendation: 'moderate',\n    summary: 'Unable to evaluate candidate.'\n  };\n}\n\nconst upstream = $('Extract Candidate Data').first().json;\n\nreturn [{\n  json: {\n    candidate_id: upstream.candidate_id,\n    name: upstream.name,\n    email: upstream.email,\n    role: upstream.role,\n    experience_years: upstream.experience_years,\n    skills: upstream.skills,\n    summary: aiResult.summary,\n    score: aiResult.score,\n    recommendation: aiResult.recommendation,\n    application_id: `APP-${Date.now()}`\n  }\n}];"
+      },
+      "id": "a2dfa093-3a04-429d-92f5-051ec0e222a4",
+      "name": "Parse Evaluation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{$json.recommendation}}",
+                    "rightValue": "strong",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "5f596b08-9d6d-4f72-ac27-8972361a9993"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Strong Candidate"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{$json.recommendation}}",
+                    "rightValue": "moderate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "d3262013-099d-451e-8cdc-de70e4399928"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Moderate Candidate"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{$json.recommendation}}",
+                    "rightValue": "weak",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "bd71ecfd-7241-4354-a8b2-ffb39892957c"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Weak Candidate"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e80cfc8f-e5e5-4f17-a30e-fa139178c73e",
+      "name": "Route by Recommendation",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        0,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#hiring #recruitment #talent-acquisition",
+          "mode": "name"
+        },
+        "messageType": "block",
+        "blocksUi": "=New Strong Candidate\n\nApplication ID: {{ $json.application_id }}\nCandidate: {{ $json.name }}\nEmail: {{ $json.email }}\nScore: {{ $json.score }}\nRecommendation: {{ $json.recommendation }}\nSummary: {{ $json.summary }}",
+        "otherOptions": {}
+      },
+      "id": "03abaddb-65b8-4b79-8dab-3f446a61b159",
+      "name": "Slack - Hiring Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        -96,
+        80
+      ],
+      "webhookId": "2732d3bb-ad24-4ac6-87c2-0a43ed554faf",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "h4m5Ml58CUyUL8zL",
+          "name": "Slack OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "=Application Received - {{ $json.application_id }}",
+        "message": "=Hi {{ $json.name }},  Thank you for applying.  Your application has been received and is currently under review.  Application ID: {{ $json.application_id }}  Best regards, HR Team",
+        "options": {}
+      },
+      "id": "b9213d29-1261-4215-b504-19ed69143645",
+      "name": "Gmail - Candidate Acknowledgement",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        224,
+        320
+      ],
+      "webhookId": "92483b67-7163-458e-b3e4-2802391aa6f7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "k7HoT5P3X78na75w",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nreturn [{\n  json: {\n    status: 'received',\n    application_id: data.application_id,\n    score: data.score,\n    recommendation: data.recommendation,\n    summary: data.summary,\n    message: 'Application processed successfully.'\n  }\n}];"
+      },
+      "id": "6d7799a0-0259-4185-8026-cc4f37ea98e8",
+      "name": "Build Hiring Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        320
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract Candidate Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Candidate Data": {
+      "main": [
+        [
+          {
+            "node": "Open AI - Evaluate Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open AI - Evaluate Candidate": {
+      "main": [
+        [
+          {
+            "node": "Parse Evaluation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Evaluation": {
+      "main": [
+        [
+          {
+            "node": "Route by Recommendation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Recommendation": {
+      "main": [
+        [
+          {
+            "node": "Slack - Hiring Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Hiring Response",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Gmail - Candidate Acknowledgement",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Hiring Response",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Gmail - Candidate Acknowledgement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Hiring Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack - Hiring Alert": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Candidate Acknowledgement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Candidate Acknowledgement": {
+      "main": [
+        [
+          {
+            "node": "Build Hiring Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "9a3eec64-706f-431f-a11b-fd85128b0ff2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "46a178efed04d1ba605dad3ed27621ee1213f610875383756c850a932af6e471"
+  },
+  "nodeGroups": [],
+  "id": "WNwi04xOS410vI2F",
+  "tags": []
+}

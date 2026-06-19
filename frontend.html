@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Application Screener</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg-secondary: #f7f7f5;
+      --bg-tertiary: #f1efea;
+      --text-primary: #1a1a18;
+      --text-secondary: #6b6b66;
+      --text-tertiary: #9e9e98;
+      --border: rgba(0,0,0,0.12);
+      --border-md: rgba(0,0,0,0.22);
+      --border-strong: rgba(0,0,0,0.32);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'SF Mono', 'Fira Code', monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a;
+        --bg-secondary: #242422;
+        --bg-tertiary: #2c2c2a;
+        --text-primary: #f0ede8;
+        --text-secondary: #a0a09a;
+        --text-tertiary: #6b6b66;
+        --border: rgba(255,255,255,0.10);
+        --border-md: rgba(255,255,255,0.18);
+        --border-strong: rgba(255,255,255,0.28);
+      }
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    .page {
+      max-width: 660px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 2rem;
+    }
+    .header-icon {
+      width: 44px; height: 44px;
+      background: var(--text-primary);
+      color: var(--bg);
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .header h1 {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+    .header p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-tertiary);
+      margin-bottom: 1rem;
+    }
+
+    /* ── Webhook config ── */
+    .webhook-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .webhook-row input {
+      flex: 1;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+    .webhook-hint {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* ── Form fields ── */
+    .field { margin-bottom: 1.1rem; }
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+      letter-spacing: 0.01em;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      font-family: var(--font);
+      font-size: 14.5px;
+      color: var(--text-primary);
+      background: var(--bg);
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      -webkit-appearance: none;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--border-strong);
+      box-shadow: 0 0 0 3px rgba(100,100,200,0.07);
+    }
+    textarea {
+      resize: vertical;
+      min-height: 100px;
+      line-height: 1.6;
+    }
+    input::placeholder, textarea::placeholder {
+      color: var(--text-tertiary);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 480px) {
+      .row { grid-template-columns: 1fr; }
+    }
+
+    /* ── Buttons ── */
+    button {
+      font-family: var(--font);
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s, background 0.1s;
+    }
+    button:active { transform: scale(0.98); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 11px;
+      font-size: 14.5px;
+      font-weight: 500;
+      background: var(--text-primary);
+      color: var(--bg);
+      border: none;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin-top: 0.25rem;
+    }
+    .btn-primary:hover { opacity: 0.85; }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 12.5px;
+      background: transparent;
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-sm:hover { background: var(--bg-secondary); }
+
+    .btn-ghost {
+      padding: 7px 12px;
+      font-size: 13px;
+      background: transparent;
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+    }
+    .btn-ghost:hover { background: var(--bg-secondary); }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Status area ── */
+    #statusArea { margin-top: 1rem; }
+
+    .loading-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      padding: 1rem;
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+    .loading-spinner {
+      width: 18px; height: 18px;
+      border: 2px solid var(--border-md);
+      border-top-color: var(--text-primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+
+    /* ── Result card ── */
+    .result-card {
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      animation: slideIn 0.3s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-header {
+      padding: 1.1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .result-header.strong   { background: #EAF3DE; }
+    .result-header.moderate { background: #FAEEDA; }
+    .result-header.weak     { background: #FCEBEB; }
+
+    @media (prefers-color-scheme: dark) {
+      .result-header.strong   { background: #27500A; }
+      .result-header.moderate { background: #633806; }
+      .result-header.weak     { background: #791F1F; }
+    }
+
+    .score-circle {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .score-circle.strong   { background: #C0DD97; color: #27500A; }
+    .score-circle.moderate { background: #FAC775; color: #633806; }
+    .score-circle.weak     { background: #F7C1C1; color: #791F1F; }
+
+    .result-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .result-meta {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge.strong   { background: #C0DD97; color: #27500A; }
+    .badge.moderate { background: #FAC775; color: #633806; }
+    .badge.weak     { background: #F7C1C1; color: #791F1F; }
+
+    .result-body {
+      background: var(--bg);
+      padding: 0.5rem 1.25rem 0.75rem;
+    }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 8px 0;
+      border-bottom: 0.5px solid var(--border);
+      font-size: 13.5px;
+      gap: 16px;
+    }
+    .result-row:last-child { border-bottom: none; }
+    .result-row .rkey { color: var(--text-secondary); flex-shrink: 0; }
+    .result-row .rval { color: var(--text-primary); text-align: right; max-width: 380px; line-height: 1.5; }
+
+    .result-actions {
+      padding: 0.75rem 1.25rem;
+      background: var(--bg-secondary);
+      border-top: 0.5px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+
+    /* ── Error box ── */
+    .error-box {
+      background: #FCEBEB;
+      border: 0.5px solid #F7C1C1;
+      border-radius: var(--radius-md);
+      padding: 0.875rem 1rem;
+      font-size: 13.5px;
+      color: #791F1F;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      line-height: 1.55;
+    }
+    .error-box i { margin-top: 1px; flex-shrink: 0; font-size: 16px; }
+    .error-box strong { display: block; margin-bottom: 2px; }
+    .error-hint { font-size: 12px; opacity: 0.75; margin-top: 4px; }
+
+    /* ── Flow diagram ── */
+    .flow {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      overflow-x: auto;
+      padding: 0.25rem 0 0.5rem;
+    }
+    .flow-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .flow-bubble {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border-md);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      color: var(--text-secondary);
+    }
+    .flow-label {
+      font-size: 10.5px;
+      color: var(--text-tertiary);
+      text-align: center;
+      max-width: 56px;
+      line-height: 1.3;
+    }
+    .flow-arrow {
+      font-size: 13px;
+      color: var(--border-md);
+      padding: 0 2px;
+      margin-bottom: 16px;
+    }
+
+    /* ── Payload preview ── */
+    .payload-preview {
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.875rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      overflow-x: auto;
+      white-space: pre;
+      line-height: 1.6;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-icon"><i class="ti ti-user-search"></i></div>
+    <div>
+      <h1>Job application screener</h1>
+      <p>AI-powered candidate evaluation via your n8n workflow</p>
+    </div>
+  </div>
+
+  <!-- Workflow diagram -->
+  <div class="card" style="margin-bottom: 1rem;">
+    <div class="card-title">Workflow pipeline</div>
+    <div class="flow" id="flowDiagram">
+      <div class="flow-step">
+        <div class="flow-bubble"><i class="ti ti-upload"></i></div>
+        <div class="flow-label">Submit form</div>
+      </div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step">
+        <div class="flow-bubble"><i class="ti ti-webhook"></i></div>
+        <div class="flow-label">n8n webhook</div>
+      </div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step">
+        <div class="flow-bubble"><i class="ti ti-robot"></i></div>
+        <div class="flow-label">AI eval</div>
+      </div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step">
+        <div class="flow-bubble"><i class="ti ti-arrows-split-2"></i></div>
+        <div class="flow-label">Route</div>
+      </div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step">
+        <div class="flow-bubble" id="slackBubble"><i class="ti ti-brand-slack"></i></div>
+        <div class="flow-label">Slack alert</div>
+      </div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step">
+        <div class="flow-bubble"><i class="ti ti-mail"></i></div>
+        <div class="flow-label">Email ACK</div>
+      </div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step">
+        <div class="flow-bubble"><i class="ti ti-check"></i></div>
+        <div class="flow-label">Response</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Webhook config -->
+  <div class="card">
+    <div class="card-title">Webhook endpoint</div>
+    <div class="webhook-row">
+      <input type="text" id="webhookUrl"
+        value="https://your-n8n-instance.com/webhook/job-screening"
+        spellcheck="false"
+        placeholder="https://your-n8n-instance.com/webhook/job-screening"
+      />
+      <button class="btn-sm" onclick="copyUrl()">
+        <i class="ti ti-copy" id="copyIcon"></i>
+        <span id="copyLabel">Copy</span>
+      </button>
+    </div>
+    <p class="webhook-hint">
+      <i class="ti ti-info-circle"></i>
+      Match this to your n8n Webhook node path. Ensure the workflow is active.
+    </p>
+  </div>
+
+  <!-- Candidate form -->
+  <div class="card">
+    <div class="card-title">Candidate details</div>
+
+    <div class="field">
+      <label>Full name <span style="color:#E24B4A">*</span></label>
+      <input type="text" id="name" placeholder="e.g. Riya Sharma" autocomplete="off" />
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label>Email address</label>
+        <input type="email" id="email" placeholder="riya@example.com" />
+      </div>
+      <div class="field">
+        <label>Candidate ID</label>
+        <input type="text" id="candidateId" placeholder="e.g. CAND-001" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label>Role applied for</label>
+        <input type="text" id="role" placeholder="e.g. Senior Backend Engineer" />
+      </div>
+      <div class="field">
+        <label>Years of experience</label>
+        <input type="number" id="experienceYears" placeholder="e.g. 5" min="0" max="60" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Skills</label>
+      <input type="text" id="skills" placeholder="e.g. Python, AWS, PostgreSQL, Docker" />
+    </div>
+
+    <div class="field">
+      <label>Candidate summary <span style="color:#E24B4A">*</span></label>
+      <textarea id="summary"
+        placeholder="Describe the candidate's background, key achievements, and why they're a good fit for this role…"
+      ></textarea>
+    </div>
+
+    <button class="btn-primary" id="submitBtn" onclick="submitApplication()">
+      <span id="btnLabel">Screen this candidate</span>
+      <div class="spinner" id="btnSpinner"></div>
+      <i class="ti ti-arrow-right" id="btnIcon"></i>
+    </button>
+  </div>
+
+  <!-- Result / status area -->
+  <div id="statusArea"></div>
+
+</div><!-- /page -->
+
+<script>
+  /* ── Helpers ── */
+  function qs(id) { return document.getElementById(id); }
+
+  function copyUrl() {
+    const val = qs('webhookUrl').value;
+    navigator.clipboard.writeText(val).catch(() => {});
+    qs('copyLabel').textContent = 'Copied!';
+    qs('copyIcon').className = 'ti ti-check';
+    setTimeout(() => {
+      qs('copyLabel').textContent = 'Copy';
+      qs('copyIcon').className = 'ti ti-copy';
+    }, 2000);
+  }
+
+  function setLoading(on) {
+    const btn = qs('submitBtn');
+    const spinner = qs('btnSpinner');
+    const icon = qs('btnIcon');
+    const label = qs('btnLabel');
+    btn.disabled = on;
+    spinner.style.display = on ? 'block' : 'none';
+    icon.style.display = on ? 'none' : 'inline';
+    label.textContent = on ? 'Screening…' : 'Screen this candidate';
+  }
+
+  function showLoading() {
+    qs('statusArea').innerHTML = `
+      <div class="loading-row">
+        <div class="loading-spinner"></div>
+        Sending to n8n — AI is evaluating the candidate…
+      </div>`;
+  }
+
+  function showError(title, detail, hint) {
+    qs('statusArea').innerHTML = `
+      <div class="error-box">
+        <i class="ti ti-alert-circle"></i>
+        <div>
+          <strong>${title}</strong>
+          ${detail}
+          ${hint ? `<div class="error-hint">${hint}</div>` : ''}
+        </div>
+      </div>`;
+  }
+
+  function showResult(data, candidateName, candidateRole) {
+    const rec = (data.recommendation || 'moderate').toLowerCase();
+    const recLabel = rec.charAt(0).toUpperCase() + rec.slice(1);
+    const score    = data.score ?? '–';
+    const appId    = data.application_id || '–';
+    const evalTxt  = data.summary || 'No evaluation summary returned.';
+    const email    = qs('email').value.trim();
+
+    const slackRow = rec === 'strong'
+      ? `<div class="result-row">
+           <span class="rkey"><i class="ti ti-brand-slack" style="font-size:14px;vertical-align:-2px;margin-right:4px"></i>Slack alert</span>
+           <span class="rval">Posted to #hiring</span>
+         </div>` : '';
+
+    const emailRow = email
+      ? `<div class="result-row">
+           <span class="rkey"><i class="ti ti-mail" style="font-size:14px;vertical-align:-2px;margin-right:4px"></i>Acknowledgement</span>
+           <span class="rval">Sent to ${email}</span>
+         </div>` : '';
+
+    qs('statusArea').innerHTML = `
+      <div class="result-card">
+        <div class="result-header ${rec}">
+          <div class="score-circle ${rec}">${score}</div>
+          <div>
+            <div class="result-name">${candidateName}</div>
+            <div class="result-meta">
+              ${candidateRole || 'Unknown role'}
+              <span class="badge ${rec}">${recLabel}</span>
+            </div>
+          </div>
+        </div>
+        <div class="result-body">
+          <div class="result-row">
+            <span class="rkey">Application ID</span>
+            <span class="rval" style="font-family:var(--font-mono);font-size:12.5px">${appId}</span>
+          </div>
+          <div class="result-row">
+            <span class="rkey">AI score</span>
+            <span class="rval">${score} / 100</span>
+          </div>
+          <div class="result-row">
+            <span class="rkey">Recommendation</span>
+            <span class="rval">${recLabel}</span>
+          </div>
+          <div class="result-row">
+            <span class="rkey">Evaluation</span>
+            <span class="rval">${evalTxt}</span>
+          </div>
+          ${slackRow}
+          ${emailRow}
+        </div>
+        <div class="result-actions">
+          <button class="btn-ghost" onclick="resetForm()">
+            <i class="ti ti-refresh" style="font-size:14px;vertical-align:-2px;margin-right:4px"></i>
+            New candidate
+          </button>
+          <button class="btn-ghost" onclick="showPayload()">
+            <i class="ti ti-code" style="font-size:14px;vertical-align:-2px;margin-right:4px"></i>
+            View payload
+          </button>
+        </div>
+      </div>`;
+
+    window._lastPayload = buildPayload();
+  }
+
+  /* ── Build payload ── */
+  function buildPayload() {
+    return {
+      candidate_id:     qs('candidateId').value.trim() || `CAND-${Date.now()}`,
+      name:             qs('name').value.trim(),
+      email:            qs('email').value.trim(),
+      role:             qs('role').value.trim(),
+      experience_years: parseInt(qs('experienceYears').value) || 0,
+      skills:           qs('skills').value.trim(),
+      summary:          qs('summary').value.trim()
+    };
+  }
+
+  /* ── Reset ── */
+  function resetForm() {
+    ['name','email','candidateId','role','experienceYears','skills','summary']
+      .forEach(id => { qs(id).value = ''; });
+    qs('statusArea').innerHTML = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ── Show payload ── */
+  function showPayload() {
+    const p = window._lastPayload || buildPayload();
+    const existing = document.querySelector('.payload-preview');
+    if (existing) { existing.remove(); return; }
+    const pre = document.createElement('pre');
+    pre.className = 'payload-preview';
+    pre.style.marginTop = '8px';
+    pre.textContent = JSON.stringify(p, null, 2);
+    document.querySelector('.result-actions').insertAdjacentElement('afterend', pre);
+  }
+
+  /* ── Submit ── */
+  async function submitApplication() {
+    const webhookUrl = qs('webhookUrl').value.trim();
+    const name       = qs('name').value.trim();
+    const summary    = qs('summary').value.trim();
+    const role       = qs('role').value.trim();
+
+    qs('statusArea').innerHTML = '';
+
+    if (!webhookUrl || !webhookUrl.startsWith('http')) {
+      showError('Invalid webhook URL', 'Please enter a valid https:// URL above.');
+      return;
+    }
+    if (!name) {
+      showError('Name required', 'Please enter the candidate\'s full name.');
+      qs('name').focus();
+      return;
+    }
+    if (!summary) {
+      showError('Summary required', 'A candidate summary is required — it\'s what the AI evaluates.');
+      qs('summary').focus();
+      return;
+    }
+
+    setLoading(true);
+    showLoading();
+
+    const payload = buildPayload();
+
+    try {
+      const response = await fetch(webhookUrl, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} — ${response.statusText}`);
+      }
+
+      let data = {};
+      const text = await response.text();
+      try { data = JSON.parse(text); } catch (_) { /* non-JSON body */ }
+
+      showResult(data, name, role);
+
+    } catch (err) {
+      showError(
+        'Could not reach the webhook',
+        err.message,
+        'Verify your n8n instance URL and confirm the workflow is active. Check browser console for CORS errors.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  /* ── Live payload preview in webhook hint ── */
+  qs('webhookUrl').addEventListener('input', () => {
+    const val = qs('webhookUrl').value.trim();
+    const hint = document.querySelector('.webhook-hint');
+    if (val && !val.startsWith('http')) {
+      hint.style.color = '#E24B4A';
+    } else {
+      hint.style.color = '';
+    }
+  });
+</script>
+</body>
+</html>
